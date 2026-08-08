@@ -1,0 +1,61 @@
+name: Build and release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore AzureCostAlert.sln
+
+      - name: Build
+        run: dotnet build AzureCostAlert.sln --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test AzureCostAlert.Tests\AzureCostAlert.Tests.csproj --configuration Release --no-build --verbosity normal
+
+      - name: Publish framework-dependent single-file executable
+        run: >
+          dotnet publish AzureCostAlert\AzureCostAlert.csproj
+          --configuration Release
+          --runtime win-x64
+          --self-contained false
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:DebugType=None
+          -p:DebugSymbols=false
+          --output release\AzureCostAlert
+
+      - name: Package executable
+        shell: pwsh
+        run: Compress-Archive -Path release\AzureCostAlert\AzureCostAlert.exe -DestinationPath release\AzureCostAlert-win-x64.zip
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AzureCostAlert-win-x64
+          path: release\AzureCostAlert-win-x64.zip
+
+      - name: Create GitHub release for tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release\AzureCostAlert-win-x64.zip
+          generate_release_notes: true

@@ -1,0 +1,17 @@
+bin/
+obj/
+dist/
+dist-framework/
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Local application data and diagnostics
+settings.json
+*.log
+
+# Test output
+TestResults/
